@@ -1,0 +1,1390 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chat Log Formatter + Advance Find & Replace Pro</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --emerald: #059669;
+      --emerald-hover: #047857;
+      --emerald-soft: #ecfdf5;
+      --amber: #d97706;
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --radius: 10px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Roboto, Inter, -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1.45;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header */
+    .app-header {
+      background: linear-gradient(135deg, #1e3a8a, #2563eb);
+      color: #fff;
+      padding: 12px 14px 0;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      box-shadow: 0 2px 8px rgba(30, 58, 138, 0.22);
+    }
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; }
+    .brand-icon {
+      width: 28px; height: 28px; border-radius: 8px;
+      background: rgba(255,255,255,0.18);
+      display: flex; align-items: center; justify-content: center; font-size: 15px;
+    }
+    .brand h1 { font-size: 14px; font-weight: 700; }
+    .brand p { font-size: 11px; opacity: 0.85; }
+    .env-badge {
+      font-size: 10px; padding: 2px 7px; border-radius: 999px;
+      background: rgba(255,255,255,0.2); font-weight: 600; white-space: nowrap;
+    }
+
+    /* Tabs */
+    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+    .tab-btn {
+      border: none; background: transparent; color: rgba(255,255,255,0.78);
+      padding: 8px 4px; font-size: 11.5px; font-weight: 600; cursor: pointer;
+      border-bottom: 2.5px solid transparent; transition: all 0.18s; text-align: center;
+    }
+    .tab-btn:hover { color: #fff; background: rgba(255,255,255,0.08); border-radius: 6px 6px 0 0; }
+    .tab-btn.active {
+      color: #fff; border-bottom-color: #fde047;
+      background: rgba(255,255,255,0.14); border-radius: 6px 6px 0 0;
+    }
+
+    /* Main */
+    .container {
+      padding: 11px;
+      flex: 1;
+      max-width: 980px;
+      width: 100%;
+      margin: 0 auto;
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 11px;
+      margin-bottom: 9px;
+      box-shadow: 0 1px 2px rgba(15,23,42,0.04);
+    }
+    .card-title {
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.04em; color: var(--muted);
+      margin-bottom: 8px; display: flex; align-items: center; justify-content: space-between;
+    }
+
+    .field { margin-bottom: 8px; }
+    .field:last-child { margin-bottom: 0; }
+    .field label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 3px; color: #334155; }
+
+    input[type="text"], textarea, select {
+      width: 100%; padding: 6.5px 8.5px; border: 1px solid #cbd5e1;
+      border-radius: 7px; font-size: 12.5px; font-family: inherit;
+      color: var(--text); background: #fff; outline: none; transition: 0.15s;
+    }
+    input[type="text"]:focus, textarea:focus, select:focus {
+      border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+    textarea {
+      resize: vertical;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.8px;
+      line-height: 1.5;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+
+    /* Rule Rows */
+    .rule-list { display: flex; flex-direction: column; gap: 6px; }
+    .rule-item {
+      display: flex; align-items: flex-start; gap: 7px;
+      padding: 7px 8px; border: 1px solid var(--border);
+      border-radius: 8px; background: #f8fafc; cursor: pointer;
+    }
+    .rule-item:hover { background: #f1f5f9; border-color: #cbd5e1; }
+    .rule-item input[type="checkbox"] { margin-top: 2px; accent-color: var(--primary); cursor: pointer; }
+    .rule-body { flex: 1; min-width: 0; }
+    .rule-name { font-size: 12px; font-weight: 600; color: #1e293b; }
+    .rule-demo { font-size: 11px; color: #475569; margin-top: 2px; word-break: break-word; }
+
+    /* Visual demo chips matching screenshot */
+    .demo-reply { font-style: italic; text-decoration: underline; }
+    .demo-tag { background: #0000ff; color: #fff; padding: 0 4px; border-radius: 2px; font-weight: 500; }
+    .demo-spoiler { background: #000; color: #000; padding: 0 6px; border-radius: 2px; user-select: none; }
+    .demo-spoiler:hover { color: #fff; }
+
+    .check-group { display: flex; flex-wrap: wrap; gap: 6px; }
+    .check-pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4.5px 8px; border: 1px solid var(--border);
+      border-radius: 7px; background: #f8fafc; font-size: 11.8px;
+      cursor: pointer; user-select: none;
+    }
+    .check-pill input { accent-color: var(--primary); }
+
+    .color-row { display: flex; align-items: center; gap: 6px; }
+    .color-row input[type="color"] {
+      width: 28px; height: 26px; padding: 1px; border: 1px solid #cbd5e1;
+      border-radius: 6px; cursor: pointer; background: #fff;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      padding: 7.5px 11px; border-radius: 8px; border: 1px solid transparent;
+      font-size: 12px; font-weight: 600; cursor: pointer; transition: 0.15s; font-family: inherit;
+    }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-emerald { background: var(--emerald); color: #fff; }
+    .btn-emerald:hover:not(:disabled) { background: var(--emerald-hover); }
+    .btn-amber { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+    .btn-amber:hover:not(:disabled) { background: #fde68a; }
+    .btn-outline { background: #fff; color: #334155; border-color: #cbd5e1; }
+    .btn-outline:hover:not(:disabled) { background: #f1f5f9; }
+    .btn-dark { background: #0f172a; color: #fff; }
+    .btn-dark:hover:not(:disabled) { background: #1e293b; }
+    .btn-sm { padding: 4.5px 8px; font-size: 11.2px; }
+    .btn-full { width: 100%; }
+
+    .btn-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .btn-row .btn { flex: 1; min-width: 100px; }
+
+    /* Quick-style buttons bar */
+    .quick-style-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    /* Preset Regex chips */
+    .preset-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 6px; }
+    .chip-btn {
+      font-size: 11px; padding: 3px 7px; border-radius: 999px;
+      border: 1px solid #bfdbfe; background: #eff6ff; color: #1d4ed8;
+      cursor: pointer; font-weight: 600;
+    }
+    .chip-btn:hover { background: #dbeafe; }
+
+    /* Collapsible */
+    details.accordion {
+      border: 1px solid var(--border); border-radius: var(--radius);
+      background: var(--surface); margin-bottom: 9px; overflow: hidden;
+    }
+    details.accordion summary {
+      padding: 8.5px 11px; font-size: 12px; font-weight: 700; color: #334155;
+      cursor: pointer; list-style: none; display: flex; align-items: center;
+      justify-content: space-between; background: #f8fafc;
+    }
+    details.accordion summary::after { content: '▾'; font-size: 13px; color: var(--muted); }
+    details.accordion[open] summary::after { transform: rotate(180deg); }
+    .accordion-body { padding: 10px 11px; border-top: 1px solid var(--border); }
+
+    /* Preview box */
+    .preview-box {
+      max-height: 175px; overflow-y: auto; border: 1px solid var(--border);
+      border-radius: 8px; background: #f8fafc; padding: 6px; margin-top: 8px; display: none;
+    }
+    .preview-box.visible { display: block; }
+    .preview-item {
+      padding: 4.5px 6px; border-bottom: 1px dashed #e2e8f0; font-size: 11.3px; word-break: break-word;
+    }
+    .preview-item:last-child { border-bottom: none; }
+    .tag-type {
+      display: inline-block; font-size: 10px; font-weight: 700; padding: 1px 5px;
+      border-radius: 4px; background: #e2e8f0; color: #334155; margin-right: 4px;
+    }
+    .hl-old { background: #fee2e2; color: #991b1b; padding: 0 3px; border-radius: 3px; text-decoration: line-through; }
+    .hl-new { background: #dcfce7; color: #166534; padding: 0 3px; border-radius: 3px; font-weight: 600; }
+
+    /* Tab 3: Live Chat Editor */
+    .quick-layout { display: grid; grid-template-columns: 1fr; gap: 9px; }
+    @media (min-width: 740px) {
+      .quick-layout { grid-template-columns: 5fr 7fr; }
+    }
+    .toolbar {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 4px;
+      background: #f1f5f9; border: 1px solid var(--border);
+      border-radius: 8px; padding: 5px; margin-bottom: 8px;
+    }
+    .toolbar select { width: auto; padding: 3.5px 6px; font-size: 11.5px; }
+    .tb-btn {
+      min-width: 27px; height: 27px; border-radius: 6px;
+      border: 1px solid transparent; background: #fff; cursor: pointer;
+      font-size: 11.8px; display: inline-flex; align-items: center;
+      justify-content: center; padding: 0 6px; color: #334155;
+    }
+    .tb-btn:hover { border-color: #cbd5e1; background: #f8fafc; }
+    .tb-btn.active { background: #dbeafe; color: #1d4ed8; border-color: #93c5fd; }
+
+    #richEditor {
+      min-height: 220px; max-height: 360px; overflow-y: auto;
+      border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px 12px;
+      background: #fff; outline: none; line-height: 1.55;
+    }
+    #richEditor:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12); }
+    #richEditor:empty::before { content: attr(data-placeholder); color: #94a3b8; pointer-events: none; }
+    #richEditor ul { margin: 4px 0 6px 20px; padding: 0; }
+    #richEditor li { margin-bottom: 3px; }
+
+    .auto-toggle-on { background: linear-gradient(135deg, #059669, #0d9488); color: #fff; }
+    .auto-toggle-off { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
+
+    .badge-count {
+      display: inline-flex; align-items: center; gap: 4px;
+      background: var(--emerald-soft); color: var(--emerald);
+      border: 1px solid #a7f3d0; font-size: 10.8px; font-weight: 600;
+      padding: 2px 7px; border-radius: 999px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 12px; left: 12px; right: 12px; max-width: 440px;
+      margin: 0 auto; background: #0f172a; color: #fff; padding: 9px 12px;
+      border-radius: 9px; font-size: 12px; font-weight: 500;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.25);
+      transform: translateY(80px); opacity: 0; pointer-events: none;
+      transition: all 0.25s ease; z-index: 50;
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast.error { background: #991b1b; }
+    .toast.success { background: #065f46; }
+
+    .spinner {
+      width: 12px; height: 12px; border: 2px solid rgba(255,255,255,0.4);
+      border-top-color: #fff; border-radius: 50%;
+      animation: spin 0.7s linear infinite; display: inline-block;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .hint { font-size: 11px; color: var(--muted); margin-top: 3px; }
+    code { background: #f1f5f9; padding: 1px 4px; border-radius: 4px; font-size: 11px; color: #1d4ed8; }
+  </style>
+</head>
+<body>
+  <!-- HEADER & TABS -->
+  <header class="app-header">
+    <div class="header-top">
+      <div class="brand">
+        <div class="brand-icon">💬</div>
+        <div>
+          <h1>Chat &amp; Find Pro</h1>
+          <p>Trình biên tập trò chuyện + Find &amp; Replace</p>
+        </div>
+      </div>
+      <span id="envBadge" class="env-badge">Google Docs</span>
+    </div>
+    <nav class="tabs">
+      <button class="tab-btn active" onclick="switchTab('tabChat', this)">💬 Định dạng Chat</button>
+      <button class="tab-btn" onclick="switchTab('tabFind', this)">🔍 Tìm &amp; Thay thế</button>
+      <button class="tab-btn" onclick="switchTab('tabQuick', this)">📝 Soạn nhanh</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- ================================================================== -->
+    <!-- TAB 1: ĐỊNH DẠNG NHẬT KÝ TRÒ CHUYỆN THÔNG MINH TRỰC TIẾP DOCS       -->
+    <!-- ================================================================== -->
+    <section id="tabChat" class="tab-panel active">
+      <div class="card">
+        <div class="card-title">
+          <span>Quy tắc nhận diện trò chuyện thông minh</span>
+          <span class="badge-count" id="chatStatsBadge">Chuẩn mẫu</span>
+        </div>
+
+        <div class="rule-list">
+          <!-- 1. Ngày giờ -->
+          <label class="rule-item">
+            <input type="checkbox" id="cfDate" checked>
+            <div class="rule-body">
+              <div class="rule-name">Mốc ngày giờ</div>
+              <div class="rule-demo"><code>[2020-01-01 00:00:00]</code> → (01/01/2020; 00:00)</div>
+            </div>
+          </label>
+
+          <!-- 2. Reply -->
+          <label class="rule-item">
+            <input type="checkbox" id="cfReply" checked>
+            <div class="rule-body">
+              <div class="rule-name">Tin nhắn trả lời (Reply)</div>
+              <div class="rule-demo">
+                <span class="demo-reply">- (Reply to <b>NAME:</b> Test)</span> •
+                <span class="demo-reply">- (Reply: - Original message was deleted)</span>
+              </div>
+            </div>
+          </label>
+
+          <!-- 3. Nhãn thông minh - (<Label>: <Content>) -->
+          <label class="rule-item">
+            <input type="checkbox" id="cfSmartLabel" checked>
+            <div class="rule-body">
+              <div class="rule-name">Nhãn thông minh <code>- (&lt;Label&gt;: &lt;Content&gt;)</code></div>
+              <div class="rule-demo">
+                <span class="demo-reply">- (<b>Translated:</b> Test)</span> • tự đậm mọi nhãn trước dấu <code>:</code>
+              </div>
+            </div>
+          </label>
+
+          <!-- 4. Thẻ Media -->
+          <label class="rule-item">
+            <input type="checkbox" id="cfMedia" checked>
+            <div class="rule-body">
+              <div class="rule-name">Thẻ Media / Tệp đính kèm</div>
+              <div class="rule-demo"><span class="demo-reply">(Video)</span>, <span class="demo-reply">(Image)</span>, <span class="demo-reply">(Audio)</span>, <span class="demo-reply">(Sticker)</span>...</div>
+            </div>
+          </label>
+
+          <!-- 5. Mention @Name & /slash -->
+          <label class="rule-item">
+            <input type="checkbox" id="cfTag" checked>
+            <div class="rule-body">
+              <div class="rule-name">Tag <code>@Name</code> &amp; Lệnh <code>/slash</code></div>
+              <div class="rule-demo"><span class="demo-tag">@Name</span> &nbsp; <span class="demo-tag">/slash</span> (tự bỏ qua email &amp; ngày tháng)</div>
+            </div>
+          </label>
+
+          <!-- 6. Sự kiện hệ thống -->
+          <label class="rule-item">
+            <input type="checkbox" id="cfSystemEvent" checked>
+            <div class="rule-body">
+              <div class="rule-name">Sự kiện hệ thống (Bullet <code>•</code>)</div>
+              <div class="rule-demo">• <b>NAME</b> used <span class="demo-tag">/slash</span> • <b>NAME</b> joined the server.</div>
+            </div>
+          </label>
+
+          <!-- 7. Spoiler -->
+          <label class="rule-item">
+            <input type="checkbox" id="cfSpoiler" checked>
+            <div class="rule-body">
+              <div class="rule-name">Khối che Spoiler <code>||text||</code></div>
+              <div class="rule-demo"><code>||bí mật||</code> → <span class="demo-spoiler">bí mật</span> (chữ đen, nền đen)</div>
+            </div>
+          </label>
+        </div>
+
+        <div class="grid-2" style="margin-top:9px;">
+          <div class="field">
+            <label for="cfScope">Phạm vi áp dụng</label>
+            <select id="cfScope">
+              <option value="all">Toàn bộ tài liệu</option>
+              <option value="selection">Chỉ vùng đang bôi đen</option>
+            </select>
+          </div>
+          <div class="field" style="display:flex; align-items:flex-end;">
+            <label class="check-pill" style="width:100%; justify-content:center; height:32px;">
+              <input type="checkbox" id="cfDateBold"> In đậm ngày giờ
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cài đặt chi tiết -->
+      <details class="accordion">
+        <summary>⚙️ Tùy chỉnh màu Tag, từ khóa Media &amp; ngày giờ</summary>
+        <div class="accordion-body">
+          <div class="grid-2" style="margin-bottom:8px;">
+            <div class="field">
+              <label>Màu nền @Name / /slash</label>
+              <div class="color-row">
+                <input type="color" id="cfTagBg" value="#0000ff">
+                <span class="hint" style="margin:0;">Mặc định #0000FF</span>
+              </div>
+            </div>
+            <div class="field">
+              <label>Màu chữ @Name / /slash</label>
+              <div class="color-row">
+                <input type="color" id="cfTagFg" value="#ffffff">
+                <span class="hint" style="margin:0;">Mặc định Trắng</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="cfDateTpl">Mẫu đầu ra ngày giờ</label>
+            <input type="text" id="cfDateTpl" value="({DD}/{MM}/{YYYY}; {HH}:{mm})">
+          </div>
+
+          <div class="field">
+            <label for="cfMediaKeys">Danh sách thẻ Media (phân tách dấu phẩy)</label>
+            <input type="text" id="cfMediaKeys" value="Video, Image, Photo, Audio, Voice message, Attachment, Sticker, GIF, File, Call, Embed">
+          </div>
+
+          <div class="check-group">
+            <label class="check-pill"><input type="checkbox" id="cfBoldBareReply"> Đậm chữ "Reply:" khi không có tên</label>
+            <label class="check-pill"><input type="checkbox" id="cfStripSpoiler" checked> Bỏ cặp dấu <code>||</code> khi che Spoiler</label>
+          </div>
+        </div>
+      </details>
+
+      <!-- Nút chạy chính -->
+      <div class="card">
+        <div class="btn-row">
+          <button class="btn btn-outline" id="btnPreviewChat" onclick="runPreviewChat()">👁️ Quét xem trước</button>
+          <button class="btn btn-emerald" id="btnRunChat" onclick="runFormatChat()">✨ Định dạng trên Docs</button>
+        </div>
+        <div id="cfPreviewBox" class="preview-box"></div>
+      </div>
+
+      <!-- Định dạng nhanh 1-click cho đoạn đang bôi đen -->
+      <div class="card">
+        <div class="card-title"><span>⚡ Tô nhanh đoạn đang bôi đen trên Docs</span></div>
+        <div class="quick-style-grid">
+          <button class="btn btn-primary btn-sm" onclick="runQuickStyle('tag')">@Name / /slash</button>
+          <button class="btn btn-dark btn-sm" onclick="runQuickStyle('spoiler')">██ Che Spoiler</button>
+          <button class="btn btn-outline btn-sm" onclick="runQuickStyle('reply_label')"><i><u>Reply / Nhãn</u></i></button>
+          <button class="btn btn-outline btn-sm" onclick="runQuickStyle('media')"><i><u>(Video) Media</u></i></button>
+        </div>
+        <button class="btn btn-outline btn-sm btn-full" style="margin-top:6px;" onclick="runQuickStyle('clear_style')">🧹 Xóa định dạng vùng đang chọn</button>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- TAB 2: ADVANCED FIND & REPLACE TRỰC TIẾP TRÊN GOOGLE DOCS          -->
+    <!-- ================================================================== -->
+    <section id="tabFind" class="tab-panel">
+      <div class="card">
+        <div class="card-title">
+          <span>Tìm &amp; Thay thế nâng cao</span>
+          <button class="btn btn-outline btn-sm" onclick="clearFindForm()">Xóa ô</button>
+        </div>
+
+        <div class="field">
+          <label for="frFind">Tìm kiếm (Find)</label>
+          <input type="text" id="frFind" placeholder="Nhập từ khóa hoặc biểu thức Regex...">
+          <div class="preset-chips">
+            <button type="button" class="chip-btn" onclick="applyRegexPreset('label')">- (Label: Content)</button>
+            <button type="button" class="chip-btn" onclick="applyRegexPreset('reply')">- (Reply to ...)</button>
+            <button type="button" class="chip-btn" onclick="applyRegexPreset('date')">[Ngày giờ]</button>
+            <button type="button" class="chip-btn" onclick="applyRegexPreset('mention')">@Mention</button>
+            <button type="button" class="chip-btn" onclick="applyRegexPreset('slash')">/slash</button>
+            <button type="button" class="chip-btn" onclick="applyRegexPreset('spoiler')">||Spoiler||</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="frReplace">Thay thế bằng (Replace with)</label>
+          <input type="text" id="frReplace" placeholder="Để trống nếu muốn xóa chuỗi tìm thấy...">
+          <div class="hint">Khi bật Regex, hỗ trợ nhóm bắt giữ <code>$1</code>, <code>$2</code>, <code>$&amp;</code>.</div>
+        </div>
+
+        <div class="field">
+          <div class="check-group">
+            <label class="check-pill"><input type="checkbox" id="frRegex"> Regex</label>
+            <label class="check-pill"><input type="checkbox" id="frCase"> HOA/thường</label>
+            <label class="check-pill"><input type="checkbox" id="frWholeWord"> Nguyên từ</label>
+            <label class="check-pill"><input type="checkbox" id="frEscapes" checked> \n, \t</label>
+          </div>
+        </div>
+
+        <div class="grid-2" style="margin-top:8px;">
+          <div class="field">
+            <label for="frScope">Phạm vi</label>
+            <select id="frScope">
+              <option value="all">Toàn bộ tài liệu</option>
+              <option value="selection">Chỉ vùng đang bôi đen</option>
+            </select>
+          </div>
+          <div class="field" style="display:flex; align-items:flex-end;">
+            <label class="check-pill" style="width:100%; justify-content:center; height:32px;">
+              <input type="checkbox" id="frHeaderFooter"> Gồm Header/Footer
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <details class="accordion">
+        <summary>🎨 Định dạng văn bản sau khi thay thế (Tùy chọn)</summary>
+        <div class="accordion-body">
+          <div class="grid-3" style="margin-bottom:8px;">
+            <div class="field">
+              <label for="frBold">In đậm</label>
+              <select id="frBold">
+                <option value="keep">Giữ nguyên</option>
+                <option value="on">Bật</option>
+                <option value="off">Tắt</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="frItalic">In nghiêng</label>
+              <select id="frItalic">
+                <option value="keep">Giữ nguyên</option>
+                <option value="on">Bật</option>
+                <option value="off">Tắt</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="frUnderline">Gạch chân</label>
+              <select id="frUnderline">
+                <option value="keep">Giữ nguyên</option>
+                <option value="on">Bật</option>
+                <option value="off">Tắt</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-bottom:8px;">
+            <div class="field">
+              <label for="frFontFamily">Phông chữ</label>
+              <select id="frFontFamily">
+                <option value="">Giữ nguyên</option>
+                <option value="Arial">Arial</option>
+                <option value="Times New Roman">Times New Roman</option>
+                <option value="Roboto">Roboto</option>
+                <option value="Inter">Inter</option>
+                <option value="Georgia">Georgia</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="frFontSize">Cỡ chữ (pt)</label>
+              <select id="frFontSize">
+                <option value="">Giữ nguyên</option>
+                <option value="10">10 pt</option>
+                <option value="11">11 pt</option>
+                <option value="12">12 pt</option>
+                <option value="13">13 pt</option>
+                <option value="14">14 pt</option>
+                <option value="16">16 pt</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="field">
+              <label><input type="checkbox" id="frUseFg"> Đổi màu chữ</label>
+              <div class="color-row">
+                <input type="color" id="frFgColor" value="#ffffff">
+                <span class="hint" style="margin:0;">Tích để áp dụng</span>
+              </div>
+            </div>
+            <div class="field">
+              <label><input type="checkbox" id="frUseBg"> Đổi màu nền</label>
+              <div class="color-row">
+                <input type="color" id="frBgColor" value="#0000ff">
+                <span class="hint" style="margin:0;">Tích để áp dụng</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </details>
+
+      <div class="card">
+        <div class="btn-row" style="margin-bottom:6px;">
+          <button class="btn btn-outline" id="btnPreviewFind" onclick="runPreviewFind()">🔎 Đếm &amp; Xem trước</button>
+          <button class="btn btn-amber" id="btnHighlight" onclick="runHighlight()">🖍️ Tô sáng</button>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-primary" id="btnReplaceAll" onclick="runReplaceAll()">⚡ Thay thế tất cả</button>
+          <button class="btn btn-outline btn-sm" style="flex:0 0 auto; min-width:auto;" onclick="runClearHighlight()">🧹 Xóa tô sáng</button>
+        </div>
+        <div id="frPreviewBox" class="preview-box"></div>
+      </div>
+    </section>
+
+    <!-- ================================================================== -->
+    <!-- TAB 3: SOẠN NHANH & TỰ ĐỘNG CHUYỂN ĐỔI LOG CHAT                    -->
+    <!-- ================================================================== -->
+    <section id="tabQuick" class="tab-panel">
+      <div class="quick-layout">
+        <!-- Input thô -->
+        <div class="card">
+          <div class="card-title">
+            <span>1. Dán nhật ký trò chuyện thô</span>
+            <div style="display:flex; gap:5px;">
+              <button class="btn btn-outline btn-sm" onclick="loadSampleData()">Nạp mẫu</button>
+              <button class="btn btn-outline btn-sm" onclick="clearQuickInput()">Xóa</button>
+            </div>
+          </div>
+
+          <textarea id="rawInput" rows="10" placeholder="Dán đoạn chat thô gồm [YYYY-MM-DD HH:mm:ss], - (Reply to ...), - (Translated: ...), @Name, /slash, ||spoiler||..."></textarea>
+
+          <div class="check-group" style="margin-top:8px;">
+            <label class="check-pill"><input type="checkbox" id="optSmartChat" checked> Định dạng Chat thông minh</label>
+            <label class="check-pill"><input type="checkbox" id="optBoldDate"> In đậm ngày giờ</label>
+          </div>
+
+          <div class="field" style="margin-top:8px;">
+            <label for="defaultFontSize">Cỡ chữ mặc định toàn bài</label>
+            <select id="defaultFontSize">
+              <option value="10pt">10 pt</option>
+              <option value="11pt" selected>11 pt (Chuẩn Docs)</option>
+              <option value="12pt">12 pt</option>
+              <option value="13pt">13 pt</option>
+              <option value="14pt">14 pt</option>
+            </select>
+          </div>
+
+          <div style="margin-top:8px; display:flex; flex-direction:column; gap:6px;">
+            <button type="button" id="autoConvertToggleBtn" class="btn btn-full auto-toggle-on" onclick="toggleAutoConvert()">
+              🟢 Tự động chuyển đổi: ĐANG BẬT
+            </button>
+            <button type="button" id="manualConvertBtn" class="btn btn-primary btn-full" style="display:none;" onclick="convertAndTransfer(false)">
+              ➜ Chuyển đổi thủ công 1 lần
+            </button>
+          </div>
+        </div>
+
+        <!-- Rich Editor -->
+        <div class="card">
+          <div class="card-title">
+            <span>2. Xem trước &amp; Chỉnh sửa chuẩn Docs</span>
+            <span class="badge-count" id="matchCounter">0 mục</span>
+          </div>
+
+          <div class="toolbar">
+            <select id="toolbarFontFamily" onchange="applyFontFamily(this.value)" title="Phông chữ">
+              <option value="Arial" selected>Arial</option>
+              <option value="Times New Roman">Times New Roman</option>
+              <option value="Roboto">Roboto</option>
+              <option value="Inter">Inter</option>
+              <option value="Georgia">Georgia</option>
+            </select>
+
+            <select id="toolbarFontSize" onchange="applyFontSize(this.value)" title="Cỡ chữ">
+              <option value="10pt">10 pt</option>
+              <option value="11pt" selected>11 pt</option>
+              <option value="12pt">12 pt</option>
+              <option value="13pt">13 pt</option>
+              <option value="14pt">14 pt</option>
+            </select>
+
+            <button type="button" id="btnBold" class="tb-btn" onmousedown="event.preventDefault(); toggleFormat('bold')" title="In đậm"><b>B</b></button>
+            <button type="button" id="btnItalic" class="tb-btn" onmousedown="event.preventDefault(); toggleFormat('italic')" title="In nghiêng"><i>I</i></button>
+            <button type="button" id="btnUnderline" class="tb-btn" onmousedown="event.preventDefault(); toggleFormat('underline')" title="Gạch chân"><u>U</u></button>
+            <button type="button" class="tb-btn" onmousedown="event.preventDefault(); applyEditorChip('tag')" title="Tô Tag xanh @Name / /slash" style="background:#0000ff;color:#fff;">@/</button>
+            <button type="button" class="tb-btn" onmousedown="event.preventDefault(); applyEditorChip('spoiler')" title="Che Spoiler đen" style="background:#000;color:#fff;">██</button>
+            <button type="button" class="tb-btn" onmousedown="event.preventDefault(); clearFormatting()" title="Xóa định dạng">Tx</button>
+          </div>
+
+          <div id="richEditor" contenteditable="true"
+            data-placeholder="Kết quả định dạng trò chuyện sẽ hiển thị tại đây..."
+            style="font-family: Arial, sans-serif; font-size: 11pt;"></div>
+
+          <div class="btn-row" style="margin-top:9px;">
+            <button class="btn btn-primary" id="btnInsertDoc" onclick="insertEditorIntoDoc()">📥 Chèn vào Docs</button>
+            <button class="btn btn-emerald" onclick="copyRichText()">📋 Copy chuẩn Docs</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"><span id="toastText"></span></div>
+
+  <script>
+    const isGasEnv = typeof google !== 'undefined' && google.script && google.script.run;
+    document.getElementById('envBadge').textContent = isGasEnv ? 'Google Docs' : 'Chế độ xem trước';
+
+    function switchTab(tabId, btn) {
+      document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(tabId).classList.add('active');
+      btn.classList.add('active');
+    }
+
+    let toastTimer = null;
+    function showToast(msg, type = 'info') {
+      const el = document.getElementById('toast');
+      document.getElementById('toastText').textContent = msg;
+      el.className = 'toast show' + (type === 'error' ? ' error' : type === 'success' ? ' success' : '');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 3600);
+    }
+
+    function setBtnLoading(btnId, loading, orig) {
+      const btn = document.getElementById(btnId);
+      if (!btn) return;
+      if (loading) {
+        btn.dataset.orig = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<span class="spinner"></span> Đang xử lý...';
+      } else {
+        btn.disabled = false;
+        btn.innerHTML = orig || btn.dataset.orig || btn.innerHTML;
+      }
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function ensureGasEnv() {
+      if (!isGasEnv) {
+        showToast('Tính năng này chạy trực tiếp khi mở trong Google Docs (Apps Script).', 'error');
+        return false;
+      }
+      return true;
+    }
+
+    /* ========================================================================
+     * TAB 1: SMART CHAT FORMATTER
+     * ======================================================================== */
+    function getChatOptions() {
+      const enableTag = document.getElementById('cfTag').checked;
+      return {
+        scope: document.getElementById('cfScope').value,
+        includeHeaderFooter: false,
+        enableDate: document.getElementById('cfDate').checked,
+        allowSlashDateInput: true,
+        dateTemplate: document.getElementById('cfDateTpl').value.trim() || '({DD}/{MM}/{YYYY}; {HH}:{mm})',
+        dateBold: document.getElementById('cfDateBold').checked,
+        dateItalic: false,
+        enableReply: document.getElementById('cfReply').checked,
+        boldBareReply: document.getElementById('cfBoldBareReply').checked,
+        enableSmartLabel: document.getElementById('cfSmartLabel').checked,
+        enableMedia: document.getElementById('cfMedia').checked,
+        mediaKeywords: document.getElementById('cfMediaKeys').value,
+        enableMention: enableTag,
+        enableSlash: enableTag,
+        tagBgColor: document.getElementById('cfTagBg').value || '#0000ff',
+        tagFgColor: document.getElementById('cfTagFg').value || '#ffffff',
+        enableSystemEvent: document.getElementById('cfSystemEvent').checked,
+        enableSpoiler: document.getElementById('cfSpoiler').checked,
+        stripSpoilerMarkers: document.getElementById('cfStripSpoiler').checked
+      };
+    }
+
+    function runPreviewChat() {
+      if (!ensureGasEnv()) return;
+      const opts = getChatOptions();
+      setBtnLoading('btnPreviewChat', true);
+      google.script.run
+        .withSuccessHandler(res => {
+          setBtnLoading('btnPreviewChat', false);
+          if (!res.success) return showToast(res.message, 'error');
+
+          document.getElementById('chatStatsBadge').textContent = `${res.total} mục khớp`;
+          const box = document.getElementById('cfPreviewBox');
+          if (res.total === 0) {
+            box.innerHTML = '<div class="preview-item">Không tìm thấy mẫu trò chuyện nào phù hợp.</div>';
+            box.classList.add('visible');
+            return showToast('Không tìm thấy mẫu nào.', 'info');
+          }
+
+          let html = `<div class="preview-item"><b>Tìm thấy ${res.total} mục</b> (hiển thị tối đa ${res.samples.length}):</div>`;
+          res.samples.forEach(s => {
+            html += `<div class="preview-item"><span class="tag-type">${escapeHtml(s.type)}</span>${escapeHtml(s.text)}</div>`;
+          });
+          box.innerHTML = html;
+          box.classList.add('visible');
+          showToast(`Đã quét thấy ${res.total} mục cần định dạng!`, 'success');
+        })
+        .withFailureHandler(err => {
+          setBtnLoading('btnPreviewChat', false);
+          showToast('Lỗi: ' + err.message, 'error');
+        })
+        .previewChatFormat(opts);
+    }
+
+    function runFormatChat() {
+      if (!ensureGasEnv()) return;
+      const opts = getChatOptions();
+      setBtnLoading('btnRunChat', true);
+      google.script.run
+        .withSuccessHandler(res => {
+          setBtnLoading('btnRunChat', false);
+          if (res.success) {
+            document.getElementById('cfPreviewBox').classList.remove('visible');
+          }
+          showToast(res.message, res.success ? 'success' : 'error');
+        })
+        .withFailureHandler(err => {
+          setBtnLoading('btnRunChat', false);
+          showToast('Lỗi: ' + err.message, 'error');
+        })
+        .formatChatInDoc(opts);
+    }
+
+    function runQuickStyle(styleType) {
+      if (!ensureGasEnv()) return;
+      const opts = {
+        tagBgColor: document.getElementById('cfTagBg').value || '#0000ff',
+        tagFgColor: document.getElementById('cfTagFg').value || '#ffffff'
+      };
+      google.script.run
+        .withSuccessHandler(res => showToast(res.message, res.success ? 'success' : 'error'))
+        .withFailureHandler(err => showToast('Lỗi: ' + err.message, 'error'))
+        .applyQuickStyleToSelection(styleType, opts);
+    }
+
+    /* ========================================================================
+     * TAB 2: ADVANCED FIND & REPLACE
+     * ======================================================================== */
+    function applyRegexPreset(key) {
+      const presets = {
+        label: { find: '-\\s*\\(([^:()]+):\\s*([^)]+)\\)', rep: '- ($1: $2)' },
+        reply: { find: '-\\s*\\(Reply\\s+to\\s+([^:()]+):\\s*([^)]+)\\)', rep: '- (Reply to $1: $2)' },
+        date: { find: '\\[(\\d{4})-(\\d{1,2})-(\\d{1,2})\\s+(\\d{1,2}):(\\d{1,2})(?::\\d{1,2})?\\]', rep: '($3/$2/$1; $4:$5)' },
+        mention: { find: '@[A-Za-z0-9_À-ỹ.-]+', rep: '$&' },
+        slash: { find: '(?<=^|\\s)/[A-Za-z0-9_-]+', rep: '$&' },
+        spoiler: { find: '\\|\\|([^|]+)\\|\\|', rep: '$1' }
+      };
+      const p = presets[key];
+      if (!p) return;
+      document.getElementById('frFind').value = p.find;
+      document.getElementById('frReplace').value = p.rep;
+      document.getElementById('frRegex').checked = true;
+      showToast('Đã nạp mẫu Regex vào ô Tìm kiếm!');
+    }
+
+    function getFindReplaceParams() {
+      return {
+        findText: document.getElementById('frFind').value,
+        replaceText: document.getElementById('frReplace').value,
+        useRegex: document.getElementById('frRegex').checked,
+        matchCase: document.getElementById('frCase').checked,
+        wholeWord: document.getElementById('frWholeWord').checked,
+        interpretEscapes: document.getElementById('frEscapes').checked,
+        scope: document.getElementById('frScope').value,
+        includeHeaderFooter: document.getElementById('frHeaderFooter').checked,
+        highlightColor: '#fef08a',
+        formatting: {
+          bold: document.getElementById('frBold').value,
+          italic: document.getElementById('frItalic').value,
+          underline: document.getElementById('frUnderline').value,
+          fontFamily: document.getElementById('frFontFamily').value,
+          fontSize: document.getElementById('frFontSize').value,
+          foregroundColor: document.getElementById('frUseFg').checked ? document.getElementById('frFgColor').value : '',
+          backgroundColor: document.getElementById('frUseBg').checked ? document.getElementById('frBgColor').value : ''
+        }
+      };
+    }
+
+    function clearFindForm() {
+      document.getElementById('frFind').value = '';
+      document.getElementById('frReplace').value = '';
+      const box = document.getElementById('frPreviewBox');
+      box.innerHTML = '';
+      box.classList.remove('visible');
+    }
+
+    function runPreviewFind() {
+      if (!ensureGasEnv()) return;
+      const params = getFindReplaceParams();
+      if (!params.findText) return showToast('Vui lòng nhập nội dung cần tìm!', 'error');
+
+      setBtnLoading('btnPreviewFind', true);
+      google.script.run
+        .withSuccessHandler(res => {
+          setBtnLoading('btnPreviewFind', false);
+          if (!res.success) return showToast(res.message, 'error');
+          const box = document.getElementById('frPreviewBox');
+          if (res.count === 0) {
+            box.innerHTML = '<div class="preview-item">Không tìm thấy kết quả nào.</div>';
+            box.classList.add('visible');
+            return showToast('Không tìm thấy kết quả nào.', 'info');
+          }
+          let html = `<div class="preview-item"><b>Tìm thấy ${res.count} kết quả</b>:</div>`;
+          res.samples.forEach((s, i) => {
+            html += `<div class="preview-item">#${i + 1}: ${escapeHtml(s.before)}<span class="hl-old">${escapeHtml(s.match)}</span> → <span class="hl-new">${escapeHtml(s.replacement || '(xóa)')}</span>${escapeHtml(s.after)}</div>`;
+          });
+          box.innerHTML = html;
+          box.classList.add('visible');
+          showToast(`Tìm thấy ${res.count} kết quả khớp!`, 'success');
+        })
+        .withFailureHandler(err => {
+          setBtnLoading('btnPreviewFind', false);
+          showToast('Lỗi: ' + err.message, 'error');
+        })
+        .previewFind(params);
+    }
+
+    function runHighlight() {
+      if (!ensureGasEnv()) return;
+      const params = getFindReplaceParams();
+      if (!params.findText) return showToast('Vui lòng nhập nội dung cần tô sáng!', 'error');
+      setBtnLoading('btnHighlight', true);
+      google.script.run
+        .withSuccessHandler(res => {
+          setBtnLoading('btnHighlight', false);
+          showToast(res.message, res.success ? 'success' : 'error');
+        })
+        .withFailureHandler(err => {
+          setBtnLoading('btnHighlight', false);
+          showToast('Lỗi: ' + err.message, 'error');
+        })
+        .highlightMatches(params);
+    }
+
+    function runClearHighlight() {
+      if (!ensureGasEnv()) return;
+      google.script.run
+        .withSuccessHandler(res => showToast(res.message, res.success ? 'success' : 'error'))
+        .withFailureHandler(err => showToast('Lỗi: ' + err.message, 'error'))
+        .clearHighlights(getFindReplaceParams());
+    }
+
+    function runReplaceAll() {
+      if (!ensureGasEnv()) return;
+      const params = getFindReplaceParams();
+      if (!params.findText) return showToast('Vui lòng nhập nội dung cần tìm!', 'error');
+      setBtnLoading('btnReplaceAll', true);
+      google.script.run
+        .withSuccessHandler(res => {
+          setBtnLoading('btnReplaceAll', false);
+          if (res.success) document.getElementById('frPreviewBox').classList.remove('visible');
+          showToast(res.message, res.success ? 'success' : 'error');
+        })
+        .withFailureHandler(err => {
+          setBtnLoading('btnReplaceAll', false);
+          showToast('Lỗi: ' + err.message, 'error');
+        })
+        .executeFindReplace(params);
+    }
+
+    /* ========================================================================
+     * TAB 3: LIVE CHAT CONVERTER & RICH EDITOR (CHÈN TRỰC TIẾP VÀO DOCS)
+     * ======================================================================== */
+    const rawInput = document.getElementById('rawInput');
+    const richEditor = document.getElementById('richEditor');
+    const matchCounter = document.getElementById('matchCounter');
+    const optSmartChat = document.getElementById('optSmartChat');
+    const optBoldDate = document.getElementById('optBoldDate');
+    const defaultFontSize = document.getElementById('defaultFontSize');
+    const autoConvertToggleBtn = document.getElementById('autoConvertToggleBtn');
+    const manualConvertBtn = document.getElementById('manualConvertBtn');
+
+    let isAutoConvert = true;
+    let debounceTimer = null;
+
+    const SAMPLE_CHAT = `- (Reply to NAME: Test)
+- (Reply to NAME: - Attachment)
+- (Reply to NAME: - Voice message)
+- (Reply: - Original message was deleted)
+- (Translated: Test)
+[2020-01-01 00:00:00]
+(Video)
+@Name
+NAME used /slash
+NAME joined the server.
+NAME added the server.
+||Spoiler||`;
+
+    function toggleAutoConvert() {
+      isAutoConvert = !isAutoConvert;
+      if (isAutoConvert) {
+        autoConvertToggleBtn.className = 'btn btn-full auto-toggle-on';
+        autoConvertToggleBtn.textContent = '🟢 Tự động chuyển đổi: ĐANG BẬT';
+        manualConvertBtn.style.display = 'none';
+        convertAndTransfer(true);
+      } else {
+        autoConvertToggleBtn.className = 'btn btn-full auto-toggle-off';
+        autoConvertToggleBtn.textContent = '⏸️ Tự động chuyển đổi: ĐANG TẮT (Bấm bật)';
+        manualConvertBtn.style.display = 'inline-flex';
+      }
+    }
+
+    rawInput.addEventListener('input', () => {
+      if (!isAutoConvert) return;
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => convertAndTransfer(true), 80);
+    });
+
+    [optSmartChat, optBoldDate, defaultFontSize].forEach(el => {
+      el.addEventListener('change', () => {
+        if (isAutoConvert) convertAndTransfer(true);
+      });
+    });
+
+    function loadSampleData() {
+      rawInput.value = SAMPLE_CHAT;
+      convertAndTransfer(true);
+    }
+
+    function clearQuickInput() {
+      rawInput.value = '';
+      richEditor.innerHTML = '';
+      matchCounter.textContent = '0 mục';
+    }
+
+    function applyInlineTagsHtml(escapedStr, tagBg, tagFg, counterRef) {
+      let out = escapedStr;
+      // Spoiler ||text||
+      out = out.replace(/\|\|([^|]+?)\|\|/g, (m, inner) => {
+        counterRef.n++;
+        return `<span style="background-color:#000000;color:#000000;">${inner}</span>`;
+      });
+      // @Name
+      out = out.replace(/(^|[\s(\[{"'.,;!?])(@[A-Za-z0-9_À-ỹ.-]*[A-Za-z0-9_À-ỹ])/g, (m, pre, tag) => {
+        counterRef.n++;
+        return `${pre}<span style="background-color:${tagBg};color:${tagFg};">${tag}</span>`;
+      });
+      // /slash
+      out = out.replace(/(^|[\s(\[{"'])(\/[A-Za-z0-9_-]+)/g, (m, pre, cmd) => {
+        counterRef.n++;
+        return `${pre}<span style="background-color:${tagBg};color:${tagFg};">${cmd}</span>`;
+      });
+      return out;
+    }
+
+    function convertAndTransfer(isSilent = false) {
+      const text = rawInput.value;
+      if (!text.trim()) {
+        richEditor.innerHTML = '';
+        matchCounter.textContent = '0 mục';
+        if (!isSilent) showToast('Vui lòng nhập văn bản cần chuyển đổi!', 'error');
+        return;
+      }
+
+      const smartMode = optSmartChat.checked;
+      const boldDate = optBoldDate.checked;
+      const sizePt = defaultFontSize.value;
+      const font = document.getElementById('toolbarFontFamily').value;
+      const tagBg = document.getElementById('cfTagBg').value || '#0000ff';
+      const tagFg = document.getElementById('cfTagFg').value || '#ffffff';
+      document.getElementById('toolbarFontSize').value = sizePt;
+
+      const dateRegex = /\[(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})\s+(\d{1,2}):(\d{1,2})(?::\d{1,2})?\]/g;
+      const sysRegex = /^\s*(?:[-•*]\s+)?(.+?)\s+((?:used\s+\/[A-Za-z0-9_-]+|joined\s+the\s+server|added\s+(?:the\s+server|.+?\s+to\s+the\s+server)|left\s+the\s+server|boosted\s+the\s+server|pinned\s+a\s+message|started\s+a\s+call|changed\s+the\s+channel|created\s+a\s+thread).*)$/i;
+      const mediaWords = (document.getElementById('cfMediaKeys').value || 'Video, Image, Audio')
+        .split(',').map(s => s.trim()).filter(Boolean)
+        .map(s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+      const mediaRegex = mediaWords.length ? new RegExp('\\((?:' + mediaWords.join('|') + ')\\)', 'gi') : null;
+
+      const counterRef = { n: 0 };
+      const lines = text.split('\n');
+      const outputBlocks = [];
+      let bulletBuf = [];
+
+      const flushBullets = () => {
+        if (bulletBuf.length) {
+          outputBlocks.push(`<ul style="margin:0 0 6pt 20px;font-size:${sizePt};font-family:${font};">${bulletBuf.join('')}</ul>`);
+          bulletBuf = [];
+        }
+      };
+
+      lines.forEach(line => {
+        if (!line.trim()) {
+          flushBullets();
+          outputBlocks.push(`<p style="margin:0 0 6pt 0;font-size:${sizePt};font-family:${font};"><br></p>`);
+          return;
+        }
+
+        // 1. System Event -> <li>
+        if (smartMode) {
+          const sm = sysRegex.exec(line);
+          if (sm && sm[1].trim().length <= 45 && !/^[\(\[]/.test(sm[1].trim())) {
+            counterRef.n++;
+            const nameHtml = `<b>${escapeHtml(sm[1].trim())}</b>`;
+            const restHtml = applyInlineTagsHtml(escapeHtml(sm[2].trim()), tagBg, tagFg, counterRef);
+            bulletBuf.push(`<li style="margin:0 0 3pt 0;font-size:${sizePt};font-family:${font};">${nameHtml} ${restHtml}</li>`);
+            return;
+          }
+        }
+
+        flushBullets();
+        let safe = escapeHtml(line);
+
+        // 2. Date conversion
+        safe = safe.replace(dateRegex, (m, y, mo, d, h, mi) => {
+          counterRef.n++;
+          let out = `(${d.padStart(2,'0')}/${mo.padStart(2,'0')}/${y}; ${h.padStart(2,'0')}:${mi.padStart(2,'0')})`;
+          if (boldDate) out = `<b>${out}</b>`;
+          return out;
+        });
+
+        if (smartMode) {
+          // 3. Reply to NAME: Content
+          if (/^\s*-\s*\(\s*Reply\s+to\s+[^:()]+\s*:/i.test(line)) {
+            safe = safe.replace(/^(\s*-\s*\(\s*Reply\s+to\s+)([^:()]+:)([^)]*\))/i, (m, pre, name, rest) => {
+              counterRef.n++;
+              return `<i><u>${pre}<b>${name}</b>${rest}</u></i>`;
+            });
+          } else if (/^\s*-\s*\(\s*Reply:/i.test(line)) {
+            // 4. Bare Reply:
+            safe = safe.replace(/^(\s*-\s*\(\s*Reply:[^)]*\))/i, (m, full) => {
+              counterRef.n++;
+              return `<i><u>${full}</u></i>`;
+            });
+          } else if (/^\s*-\s*\([^:()]{1,40}:[^)]+\)/.test(line)) {
+            // 5. Smart Label - (<Label>: <Content>)
+            safe = safe.replace(/^(\s*-\s*\()([^:()]{1,40}:)([^)]+\))/, (m, pre, lbl, rest) => {
+              counterRef.n++;
+              return `<i><u>${pre}<b>${lbl}</b>${rest}</u></i>`;
+            });
+          } else {
+            // 6. Media tags
+            if (mediaRegex) {
+              safe = safe.replace(mediaRegex, m => {
+                counterRef.n++;
+                return `<i><u>${m}</u></i>`;
+              });
+            }
+            // 7. @Mention, /slash, ||Spoiler||
+            safe = applyInlineTagsHtml(safe, tagBg, tagFg, counterRef);
+          }
+        }
+
+        outputBlocks.push(`<p style="margin:0 0 6pt 0;font-size:${sizePt};font-family:${font};">${safe}</p>`);
+      });
+
+      flushBullets();
+      richEditor.style.fontSize = sizePt;
+      richEditor.style.fontFamily = font;
+      richEditor.innerHTML = outputBlocks.join('');
+      matchCounter.textContent = `${counterRef.n} mục`;
+    }
+
+    function toggleFormat(cmd) {
+      richEditor.focus();
+      document.execCommand(cmd, false, null);
+      updateToolbarState();
+    }
+
+    function applyEditorChip(kind) {
+      richEditor.focus();
+      const sel = window.getSelection();
+      if (!sel.rangeCount || sel.isCollapsed) {
+        return showToast('Hãy bôi đen đoạn chữ trong khung soạn thảo trước!', 'error');
+      }
+      const range = sel.getRangeAt(0);
+      const span = document.createElement('span');
+      if (kind === 'tag') {
+        span.style.backgroundColor = document.getElementById('cfTagBg').value || '#0000ff';
+        span.style.color = document.getElementById('cfTagFg').value || '#ffffff';
+      } else if (kind === 'spoiler') {
+        span.style.backgroundColor = '#000000';
+        span.style.color = '#000000';
+      }
+      span.textContent = range.toString();
+      range.deleteContents();
+      range.insertNode(span);
+      sel.removeAllRanges();
+    }
+
+    function applyFontSize(sizePt) {
+      richEditor.focus();
+      const sel = window.getSelection();
+      if (!sel.rangeCount || sel.isCollapsed) {
+        richEditor.style.fontSize = sizePt;
+        return;
+      }
+      document.execCommand('fontSize', false, '7');
+      richEditor.querySelectorAll('font[size="7"]').forEach(el => {
+        const span = document.createElement('span');
+        span.style.fontSize = sizePt;
+        span.innerHTML = el.innerHTML;
+        el.parentNode.replaceChild(span, el);
+      });
+    }
+
+    function applyFontFamily(fontFamily) {
+      richEditor.focus();
+      const sel = window.getSelection();
+      if (!sel.rangeCount || sel.isCollapsed) {
+        richEditor.style.fontFamily = fontFamily;
+        return;
+      }
+      document.execCommand('fontName', false, fontFamily);
+    }
+
+    function clearFormatting() {
+      richEditor.focus();
+      document.execCommand('removeFormat', false, null);
+      updateToolbarState();
+    }
+
+    function updateToolbarState() {
+      document.getElementById('btnBold').classList.toggle('active', document.queryCommandState('bold'));
+      document.getElementById('btnItalic').classList.toggle('active', document.queryCommandState('italic'));
+      document.getElementById('btnUnderline').classList.toggle('active', document.queryCommandState('underline'));
+    }
+
+    richEditor.addEventListener('keyup', updateToolbarState);
+    richEditor.addEventListener('mouseup', updateToolbarState);
+
+    function cssColorToHex(colorStr) {
+      if (!colorStr || colorStr === 'transparent' || colorStr === 'rgba(0, 0, 0, 0)') return '';
+      if (colorStr.startsWith('#')) return colorStr;
+      const m = /rgba?\((\d+),\s*(\d+),\s*(\d+)/.exec(colorStr);
+      if (!m) return '';
+      const hex = n => Number(n).toString(16).padStart(2, '0');
+      return '#' + hex(m[1]) + hex(m[2]) + hex(m[3]);
+    }
+
+    /**
+     * Phân tích DOM trong richEditor thành mảng blocks (kèm isBullet, fg, bg, bold, italic, underline)
+     */
+    function extractEditorBlocks() {
+      const defaultFont = document.getElementById('toolbarFontFamily').value;
+      const defaultSize = parseFloat(document.getElementById('toolbarFontSize').value) || 11;
+      const blocks = [];
+
+      function walkInline(node, style, runs) {
+        if (node.nodeType === Node.TEXT_NODE) {
+          if (node.nodeValue) {
+            runs.push({
+              text: node.nodeValue,
+              bold: style.bold,
+              italic: style.italic,
+              underline: style.underline,
+              fontFamily: style.fontFamily,
+              fontSize: style.fontSize,
+              fg: style.fg,
+              bg: style.bg
+            });
+          }
+          return;
+        }
+        if (node.nodeType !== Node.ELEMENT_NODE) return;
+
+        const tag = node.tagName.toUpperCase();
+        if (tag === 'BR') return;
+
+        const nextStyle = { ...style };
+        if (tag === 'B' || tag === 'STRONG' || node.style.fontWeight === 'bold' || Number(node.style.fontWeight) >= 600) {
+          nextStyle.bold = true;
+        }
+        if (tag === 'I' || tag === 'EM' || node.style.fontStyle === 'italic') {
+          nextStyle.italic = true;
+        }
+        if (tag === 'U' || (node.style.textDecoration && node.style.textDecoration.includes('underline'))) {
+          nextStyle.underline = true;
+        }
+        if (node.style.fontFamily) {
+          nextStyle.fontFamily = node.style.fontFamily.split(',')[0].replace(/['"]/g, '').trim();
+        }
+        if (node.getAttribute('face')) {
+          nextStyle.fontFamily = node.getAttribute('face').split(',')[0].replace(/['"]/g, '').trim();
+        }
+        if (node.style.fontSize && node.style.fontSize.endsWith('pt')) {
+          nextStyle.fontSize = parseFloat(node.style.fontSize);
+        }
+        if (node.style.color) {
+          nextStyle.fg = cssColorToHex(node.style.color);
+        }
+        if (node.style.backgroundColor) {
+          nextStyle.bg = cssColorToHex(node.style.backgroundColor);
+        }
+
+        node.childNodes.forEach(ch => walkInline(ch, nextStyle, runs));
+      }
+
+      const baseStyle = {
+        bold: false, italic: false, underline: false,
+        fontFamily: defaultFont, fontSize: defaultSize, fg: '', bg: ''
+      };
+
+      let looseRuns = [];
+      const flushLoose = () => {
+        if (looseRuns.length) {
+          blocks.push({ isBullet: false, runs: looseRuns });
+          looseRuns = [];
+        }
+      };
+
+      Array.from(richEditor.childNodes).forEach(child => {
+        if (child.nodeType === Node.ELEMENT_NODE) {
+          const tag = child.tagName.toUpperCase();
+          if (tag === 'UL' || tag === 'OL') {
+            flushLoose();
+            child.querySelectorAll('li').forEach(li => {
+              const runs = [];
+              walkInline(li, baseStyle, runs);
+              blocks.push({ isBullet: true, runs });
+            });
+            return;
+          }
+          if (tag === 'P' || tag === 'DIV' || tag === 'LI') {
+            flushLoose();
+            const runs = [];
+            walkInline(child, baseStyle, runs);
+            blocks.push({ isBullet: tag === 'LI', runs });
+            return;
+          }
+        }
+        walkInline(child, baseStyle, looseRuns);
+      });
+
+      flushLoose();
+      return blocks;
+    }
+
+    function insertEditorIntoDoc() {
+      if (!ensureGasEnv()) return;
+      if (!richEditor.innerText.trim()) {
+        return showToast('Khung soạn thảo đang trống!', 'error');
+      }
+      const blocks = extractEditorBlocks();
+      setBtnLoading('btnInsertDoc', true);
+      google.script.run
+        .withSuccessHandler(res => {
+          setBtnLoading('btnInsertDoc', false);
+          showToast(res.message, res.success ? 'success' : 'error');
+        })
+        .withFailureHandler(err => {
+          setBtnLoading('btnInsertDoc', false);
+          showToast('Lỗi: ' + err.message, 'error');
+        })
+        .insertStructuredContent(blocks);
+    }
+
+    async function copyRichText() {
+      const htmlContent = richEditor.innerHTML;
+      const plainText = richEditor.innerText;
+      if (!plainText.trim()) return showToast('Chưa có nội dung để copy!', 'error');
+
+      try {
+        if (navigator.clipboard && window.ClipboardItem) {
+          await navigator.clipboard.write([
+            new ClipboardItem({
+              'text/html': new Blob([htmlContent], { type: 'text/html' }),
+              'text/plain': new Blob([plainText], { type: 'text/plain' })
+            })
+          ]);
+          return showToast('Đã copy giữ nguyên định dạng!', 'success');
+        }
+      } catch (e) { /* fallback */ }
+
+      try {
+        const range = document.createRange();
+        range.selectNodeContents(richEditor);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+        document.execCommand('copy');
+        sel.removeAllRanges();
+        showToast('Đã copy giữ nguyên định dạng!', 'success');
+      } catch (err) {
+        showToast('Không thể copy tự động: ' + err.message, 'error');
+      }
+    }
+
+    window.addEventListener('load', () => {
+      loadSampleData();
+    });
+  </script>
+</body>
+</html>
